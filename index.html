@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 7 — Applying ML to Real Data | COMS3007</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0e15;
+  --surface: #131720;
+  --surface2: #1a2030;
+  --border: #232b3e;
+  --accent: #5b8af8;
+  --accent2: #00d4a8;
+  --accent3: #ff7043;
+  --accent4: #ffd740;
+  --accent5: #ce93d8;
+  --text: #e2e8f8;
+  --text-muted: #7e8fa8;
+  --text-dim: #4a5568;
+  --green: #48bb78;
+  --red: #fc8181;
+  --mono: 'IBM Plex Mono', monospace;
+  --serif: 'Syne', sans-serif;
+  --body: 'Lora', Georgia, serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+
+/* ── HERO ── */
+.hero{background:linear-gradient(160deg,#0c0e15 0%,#131720 55%,#0d1a2e 100%);padding:64px 48px 52px;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:280px;height:280px;background:radial-gradient(circle,rgba(91,138,248,.14) 0%,transparent 70%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-60px;left:80px;width:180px;height:180px;background:radial-gradient(circle,rgba(0,212,168,.07) 0%,transparent 70%);pointer-events:none}
+.hero-tag{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:18px}
+.hero h1{font-family:var(--serif);font-size:3.2rem;font-weight:800;line-height:1.1;margin-bottom:16px;background:linear-gradient(135deg,#e2e8f8 0%,#5b8af8 60%,#00d4a8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-family:var(--mono);font-size:12.5px;color:var(--text-muted);margin-bottom:28px;line-height:2}
+.hero-pills{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(91,138,248,.12);border:1px solid rgba(91,138,248,.3);color:#93b4fa;font-family:var(--mono);font-size:11px;padding:5px 14px;border-radius:20px;letter-spacing:.5px}
+.pill.green{background:rgba(0,212,168,.1);border-color:rgba(0,212,168,.3);color:#5fecd4}
+.pill.orange{background:rgba(255,112,67,.1);border-color:rgba(255,112,67,.3);color:#ff9a7a}
+
+/* ── LAYOUT ── */
+.container{max-width:1100px;margin:0 auto;padding:40px 36px}
+.section-label{font-family:var(--mono);font-size:10.5px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:10px;padding-left:2px}
+h2{font-family:var(--serif);font-size:1.85rem;font-weight:800;margin-bottom:6px;color:var(--text)}
+h3{font-family:var(--serif);font-size:1.25rem;font-weight:700;color:var(--accent);margin-bottom:10px}
+h4{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);margin-bottom:8px}
+.divider{height:1px;background:linear-gradient(90deg,var(--border) 0%,transparent 100%);margin:48px 0}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:24px}
+.card.accent-blue{border-left:3px solid var(--accent)}
+.card.accent-green{border-left:3px solid var(--accent2)}
+.card.accent-orange{border-left:3px solid var(--accent3)}
+.card.accent-yellow{border-left:3px solid var(--accent4)}
+.card.accent-purple{border-left:3px solid var(--accent5)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-bottom:28px}
+
+/* ── MNEMONIC BOX ── */
+.mnemonic{background:linear-gradient(135deg,rgba(91,138,248,.08),rgba(0,212,168,.06));border:1px solid rgba(91,138,248,.25);border-radius:12px;padding:20px 24px;margin:20px 0}
+.mnemonic-head{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--accent4);text-transform:uppercase;margin-bottom:8px}
+.mnemonic-acronym{font-family:var(--serif);font-size:2rem;font-weight:800;color:var(--accent4);margin-bottom:6px;letter-spacing:4px}
+.mnemonic-expand{font-family:var(--body);font-size:14px;color:var(--text-muted);line-height:2}
+.mnemonic-expand span{color:var(--accent4);font-weight:600}
+
+/* ── FORMULA BOX ── */
+.formula{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin:14px 0;font-family:var(--mono);font-size:13.5px;color:var(--accent2);line-height:2}
+.formula .label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px;display:block}
+
+/* ── CODE ── */
+code{font-family:var(--mono);font-size:12.5px;background:rgba(91,138,248,.1);color:#93b4fa;padding:2px 7px;border-radius:4px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin:16px 0;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.85;color:#cbd5f0}
+pre .c{color:var(--text-dim)}
+pre .kw{color:var(--accent)}
+pre .str{color:var(--accent2)}
+pre .fn{color:var(--accent4)}
+pre .num{color:var(--accent3)}
+
+/* ── LISTS ── */
+ul.styled,ol.styled{list-style:none;padding:0;margin:12px 0}
+ul.styled li,ol.styled li{padding:6px 0 6px 22px;position:relative;color:var(--text);font-size:14.5px;border-bottom:1px solid rgba(35,43,62,.5)}
+ul.styled li:last-child,ol.styled li:last-child{border-bottom:none}
+ul.styled li::before{content:'▸';position:absolute;left:0;color:var(--accent);font-size:12px;top:9px}
+ol.styled{counter-reset:items}
+ol.styled li{counter-increment:items}
+ol.styled li::before{content:counter(items)'.';position:absolute;left:0;color:var(--accent);font-family:var(--mono);font-size:11px;top:8px;font-weight:600}
+
+/* ── INLINE HIGHLIGHTS ── */
+.hl-blue{color:var(--accent);font-weight:600}
+.hl-green{color:var(--accent2);font-weight:600}
+.hl-orange{color:var(--accent3);font-weight:600}
+.hl-yellow{color:var(--accent4);font-weight:600}
+.hl-purple{color:var(--accent5);font-weight:600}
+
+/* ── PROCESS FLOW ── */
+.flow{display:flex;gap:0;flex-wrap:wrap;margin:20px 0}
+.flow-step{flex:1;min-width:120px;background:var(--surface2);border:1px solid var(--border);padding:14px 16px;position:relative;text-align:center}
+.flow-step:first-child{border-radius:10px 0 0 10px}
+.flow-step:last-child{border-radius:0 10px 10px 0}
+.flow-step::after{content:'→';position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px;z-index:2;background:var(--bg);padding:0 2px}
+.flow-step:last-child::after{display:none}
+.flow-num{font-family:var(--mono);font-size:10px;color:var(--text-dim);display:block;margin-bottom:4px}
+.flow-title{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;display:block}
+.flow-desc{font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.4}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th{background:var(--surface2);color:var(--accent);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:2px solid var(--border)}
+td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(91,138,248,.04)}
+
+/* ── MATRIX ── */
+.matrix{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px;max-width:320px;margin:16px auto;font-family:var(--mono);font-size:12px}
+.matrix-label{color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:11px}
+.matrix-cell{background:var(--surface2);border:1px solid var(--border);padding:10px 14px;text-align:center;border-radius:4px}
+.matrix-cell.tp{background:rgba(0,212,168,.12);border-color:rgba(0,212,168,.3);color:var(--accent2)}
+.matrix-cell.tn{background:rgba(0,212,168,.08);border-color:rgba(0,212,168,.2);color:#5fecd4}
+.matrix-cell.fp{background:rgba(255,112,67,.1);border-color:rgba(255,112,67,.25);color:var(--accent3)}
+.matrix-cell.fn{background:rgba(252,129,129,.1);border-color:rgba(252,129,129,.25);color:var(--red)}
+
+/* ── CALLOUT ── */
+.callout{border-radius:10px;padding:16px 20px;margin:18px 0;display:flex;gap:14px;align-items:flex-start;font-size:14px}
+.callout.warn{background:rgba(255,215,64,.07);border:1px solid rgba(255,215,64,.2)}
+.callout.info{background:rgba(91,138,248,.07);border:1px solid rgba(91,138,248,.2)}
+.callout.success{background:rgba(0,212,168,.07);border:1px solid rgba(0,212,168,.2)}
+.callout-icon{font-size:18px;margin-top:1px;flex-shrink:0}
+.callout p{margin:0;line-height:1.65;color:var(--text-muted)}
+.callout strong{color:var(--text)}
+
+/* ── PCA DIAGRAM ── */
+.pca-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:20px;margin:16px 0}
+.pca-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
+.pca-step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.pca-step-n{font-family:var(--mono);font-size:10px;color:var(--accent2);font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.pca-step-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.pca-step-body{font-size:12px;color:var(--text-muted);line-height:1.6}
+
+/* ── METRICS GRID ── */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:20px 0}
+.metric-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.metric-name{font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:6px}
+.metric-formula{font-family:var(--mono);font-size:13px;color:var(--accent2);margin-bottom:6px}
+.metric-desc{font-size:12px;color:var(--text-dim)}
+.metric-card.danger .metric-name{color:var(--red)}
+.metric-card.success .metric-name{color:var(--green)}
+.metric-card.warn .metric-name{color:var(--accent4)}
+.metric-card.info .metric-name{color:var(--accent)}
+
+/* ── CONFMAT ── */
+.confmat-wrap{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap;margin:20px 0}
+.confmat{font-family:var(--mono);font-size:12px}
+.confmat-title{font-size:11px;color:var(--text-dim);margin-bottom:10px;text-align:center;letter-spacing:1px}
+.confmat table{margin:0}
+
+/* ── STICKY NAV ── */
+.toc{position:fixed;right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:100}
+.toc a{width:8px;height:8px;border-radius:50%;background:var(--border);display:block;transition:.2s}
+.toc a:hover,.toc a.active{background:var(--accent);transform:scale(1.5)}
+
+/* ── PRINT ── */
+@media print{.toc{display:none}.hero{padding:30px 36px}body{font-size:13px}.container{padding:24px 28px}}
+@media(max-width:800px){.toc{display:none}.flow{flex-direction:column}.flow-step{border-radius:8px!important}.flow-step::after{display:none}.hero h1{font-size:2rem}}
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="Page sections">
+  <a href="#s1" title="Data Science Process"></a>
+  <a href="#s2" title="Collecting Data"></a>
+  <a href="#s3" title="Preprocessing"></a>
+  <a href="#s4" title="EDA"></a>
+  <a href="#s5" title="Visualisation"></a>
+  <a href="#s6" title="PCA"></a>
+  <a href="#s7" title="Model Selection"></a>
+  <a href="#s8" title="Evaluation"></a>
+  <a href="#s9" title="Cheat Sheet"></a>
+</nav>
+
+<!-- ══════════ HERO ══════════ -->
+<div class="hero">
+  <div class="hero-tag">COMS3007A · Machine Learning · Lecture 7</div>
+  <h1>Applying ML<br>to Real Data</h1>
+  <div class="hero-sub">
+    Simon Rosen · Wits University<br>
+    Scope: Lectures 0–7 &nbsp;|&nbsp; Lecture 8 (RL) excluded from exam<br>
+    Based on notes by Chris Williams, Victor Lavrenko, Amos Storkey, Clint van Alten
+  </div>
+  <div class="hero-pills">
+    <span class="pill">Data Science Process</span>
+    <span class="pill green">PCA</span>
+    <span class="pill">Evaluation Metrics</span>
+    <span class="pill orange">ROC Curves</span>
+    <span class="pill">Unbalanced Classes</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ══════════ SECTION 1: DATA SCIENCE PROCESS ══════════ -->
+<div id="s1"></div>
+<div class="section-label">Section 01</div>
+<h2>The Data Science Process</h2>
+<p style="color:var(--text-muted);margin-bottom:24px;max-width:680px">The full pipeline from raw reality to actionable decisions — and critically, back again. Most courses only teach the middle. Real work lives in the messy bits at the edges.</p>
+
+<div class="flow">
+  <div class="flow-step">
+    <span class="flow-num">01</span>
+    <span class="flow-title">Collect</span>
+    <span class="flow-desc">Raw data from sensors, APIs, surveys</span>
+  </div>
+  <div class="flow-step">
+    <span class="flow-num">02</span>
+    <span class="flow-title">Process</span>
+    <span class="flow-desc">Clean, handle nulls, encode variables</span>
+  </div>
+  <div class="flow-step">
+    <span class="flow-num">03</span>
+    <span class="flow-title">EDA</span>
+    <span class="flow-desc">Explore, visualise, hypothesise</span>
+  </div>
+  <div class="flow-step">
+    <span class="flow-num">04</span>
+    <span class="flow-title">Model</span>
+    <span class="flow-desc">Select, train, tune hyperparams</span>
+  </div>
+  <div class="flow-step">
+    <span class="flow-num">05</span>
+    <span class="flow-title">Evaluate</span>
+    <span class="flow-desc">Test set metrics, sanity check</span>
+  </div>
+  <div class="flow-step">
+    <span class="flow-num">06</span>
+    <span class="flow-title">Communicate</span>
+    <span class="flow-desc">Visualise → decisions → product</span>
+  </div>
+</div>
+
+<div class="mnemonic">
+  <div class="mnemonic-head">Mnemonic — Remember the pipeline</div>
+  <div class="mnemonic-acronym">C·P·E·M·E·C</div>
+  <div class="mnemonic-expand">
+    <span>C</span>ollect → <span>P</span>rocess → <span>E</span>xplore → <span>M</span>odel → <span>E</span>valuate → <span>C</span>ommunicate<br>
+    <em style="font-size:13px;color:var(--text-dim)">"Cool People Enjoy Making Elegant Code"</em>
+  </div>
+</div>
+
+<div class="card-grid">
+  <div class="card accent-yellow">
+    <h4>Time Breakdown (Real World)</h4>
+    <ul class="styled">
+      <li><span class="hl-yellow">60%</span> — Cleaning &amp; organising data</li>
+      <li><span class="hl-orange">19%</span> — Collecting data sets</li>
+      <li><span class="hl-blue">9%</span> — Mining data for patterns</li>
+      <li><span class="hl-purple">4%</span> — Refining algorithms</li>
+      <li><span class="hl-green">3%</span> — Building training sets</li>
+      <li><span class="hl-muted" style="color:var(--text-muted)">5%</span> — Other</li>
+    </ul>
+    <div class="callout warn" style="margin-top:14px">
+      <span class="callout-icon">⚠</span>
+      <p><strong>Key insight:</strong> Only 4% on algorithms! The glamorous ML part is tiny. Most of your career is data wrangling.</p>
+    </div>
+  </div>
+  <div class="card accent-blue">
+    <h4>Why Are You Doing This?</h4>
+    <ul class="styled">
+      <li><strong>Research:</strong> Building better algorithms → find datasets with right properties</li>
+      <li><strong>Science:</strong> Answering scientific questions → collect the data you need</li>
+      <li><strong>Industry:</strong> Business questions → given datasets, may augment with public data</li>
+    </ul>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 2: COLLECTING DATA ══════════ -->
+<div id="s2"></div>
+<div class="section-label">Section 02</div>
+<h2>Collecting &amp; Augmenting Data</h2>
+
+<div class="card-grid">
+  <div class="card accent-green">
+    <h4>Where Does Data Come From?</h4>
+    <ul class="styled">
+      <li>Sensors (different noise profiles)</li>
+      <li>Online datasets (Kaggle, UCI, government)</li>
+      <li>Social media APIs</li>
+      <li>Surveys &amp; company records</li>
+    </ul>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:10px">⚠ Each source has <em>different problems and types of noise</em>. Know your source.</p>
+  </div>
+  <div class="card accent-orange">
+    <h4>Where Do Labels Come From?</h4>
+    <ul class="styled">
+      <li>Manual labelling (expensive, slow)</li>
+      <li>Crowdsourcing (Mechanical Turk)</li>
+      <li>Weak supervision / heuristics</li>
+    </ul>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:10px">Labelling is <em>typically very time-intensive</em> — budget for it.</p>
+  </div>
+  <div class="card accent-purple">
+    <h4>Data Augmentation</h4>
+    <ul class="styled">
+      <li>Flipping/rotating images (especially for neural nets)</li>
+      <li>Other synthetic data generation</li>
+      <li>Pre-train on large datasets, fine-tune on yours</li>
+      <li>SMOTE for tabular minority class oversampling</li>
+    </ul>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 3: PREPROCESSING ══════════ -->
+<div id="s3"></div>
+<div class="section-label">Section 03</div>
+<h2>Preprocessing &amp; Cleaning Data</h2>
+<p style="color:var(--text-muted);margin-bottom:20px;max-width:680px"><span class="hl-orange">This is the hard work.</span> Real data is very messy. A model trained on dirty data gives dirty results — GIGO (Garbage In, Garbage Out).</p>
+
+<div class="card accent-blue">
+  <h3>The Cleaning Checklist</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px">
+    <div>
+      <h4>Encoding</h4>
+      <ul class="styled">
+        <li>Are categorical variables one-hot encoded?</li>
+        <li>Are ordinal variables mapped correctly?</li>
+        <li>Is text vectorised (TF-IDF, embeddings)?</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Normalisation</h4>
+      <ul class="styled">
+        <li>Are features on similar scales? (min-max, z-score)</li>
+        <li>Distance-based models (kNN, SVM) need this</li>
+        <li>Tree-based models don't</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Missing Data</h4>
+      <ul class="styled">
+        <li>NULLs, NAs, empty strings, -999 sentinel values</li>
+        <li>Do zeros mean "zero" or "missing"?</li>
+        <li>Are values artificially capped/limited?</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Strategy</h4>
+      <ul class="styled">
+        <li>Write many small scripts; log every transform</li>
+        <li>Visualise distributions to find outliers</li>
+        <li>Version your cleaned datasets</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<pre><span class="c"># Quick Python cleaning checklist</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+df = pd.<span class="fn">read_csv</span>(<span class="str">'data.csv'</span>)
+
+<span class="c"># 1. Look at your data FIRST</span>
+<span class="fn">print</span>(df.<span class="fn">head</span>(), df.<span class="fn">info</span>(), df.<span class="fn">describe</span>())
+
+<span class="c"># 2. Missing values</span>
+<span class="fn">print</span>(df.<span class="fn">isnull</span>().<span class="fn">sum</span>())          <span class="c"># count NaNs per column</span>
+df[<span class="str">'age'</span>].<span class="fn">fillna</span>(df[<span class="str">'age'</span>].<span class="fn">median</span>(), inplace=<span class="kw">True</span>)   <span class="c"># impute</span>
+
+<span class="c"># 3. Categorical encoding</span>
+df = pd.<span class="fn">get_dummies</span>(df, columns=[<span class="str">'colour'</span>], drop_first=<span class="kw">True</span>)
+
+<span class="c"># 4. Normalise numeric features</span>
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+scaler = <span class="fn">StandardScaler</span>()
+df[[<span class="str">'height'</span>, <span class="str">'weight'</span>]] = scaler.<span class="fn">fit_transform</span>(df[[<span class="str">'height'</span>, <span class="str">'weight'</span>]])</pre>
+
+<div class="callout info">
+  <span class="callout-icon">ℹ</span>
+  <p><strong>Look at your data first!</strong> Inspecting rows catches most issues immediately. People often haven't structured databases correctly. Ask: Does the data make sense? What do attributes mean?</p>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 4: EDA ══════════ -->
+<div id="s4"></div>
+<div class="section-label">Section 04</div>
+<h2>Exploratory Data Analysis (EDA)</h2>
+<p style="color:var(--text-muted);margin-bottom:20px;max-width:680px">Build a picture of what's going on. EDA is detective work — you're forming and testing hypotheses before committing to a model.</p>
+
+<div class="card-grid">
+  <div class="card accent-green">
+    <h4>What to Compute</h4>
+    <ul class="styled">
+      <li>Summary statistics: means, variances, quantiles</li>
+      <li>Correlation matrix between features</li>
+      <li>Class distribution (balanced?)</li>
+      <li>Feature importance (mutual information, ANOVA)</li>
+    </ul>
+  </div>
+  <div class="card accent-blue">
+    <h4>What to Visualise</h4>
+    <ul class="styled">
+      <li>Histograms of individual features — what distribution?</li>
+      <li>Scatter plots of feature pairs — dependent or independent?</li>
+      <li>Box plots by class — conditional distributions</li>
+      <li>Scatterplot matrix (pairs plot) — colour by class</li>
+    </ul>
+  </div>
+  <div class="card accent-purple">
+    <h4>What to Test</h4>
+    <ul class="styled">
+      <li>Run small models (clustering) to test hypotheses</li>
+      <li>Do clusters align with classes?</li>
+      <li>What features have discriminating power?</li>
+      <li>How easily could a human solve this task?</li>
+    </ul>
+  </div>
+</div>
+
+<pre><span class="c"># EDA starter kit</span>
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns
+
+<span class="c"># Scatterplot matrix (pairs plot) — colour by class</span>
+sns.<span class="fn">pairplot</span>(df, hue=<span class="str">'label'</span>, diag_kind=<span class="str">'hist'</span>)
+plt.<span class="fn">show</span>()
+
+<span class="c"># Correlation heatmap</span>
+sns.<span class="fn">heatmap</span>(df.<span class="fn">corr</span>(), annot=<span class="kw">True</span>, fmt=<span class="str">'.2f'</span>, cmap=<span class="str">'coolwarm'</span>)
+plt.<span class="fn">show</span>()
+
+<span class="c"># Class distribution</span>
+df[<span class="str">'label'</span>].<span class="fn">value_counts</span>().<span class="fn">plot</span>(kind=<span class="str">'bar'</span>)</pre>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 5: VISUALISATION ══════════ -->
+<div id="s5"></div>
+<div class="section-label">Section 05</div>
+<h2>Visualising Data</h2>
+
+<div class="card-grid">
+  <div class="card accent-blue">
+    <h4>Scatterplot Matrix</h4>
+    <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px">Plot data using only two features at a time. Shows pairs of feature relationships. Colour by class to see discriminating power.</p>
+    <ul class="styled">
+      <li>Diagonal: histogram of individual feature</li>
+      <li>Off-diagonal: scatter of feature i vs j</li>
+      <li><strong>Symmetric</strong> — only need to generate half of it</li>
+      <li>4 features → 4×4 grid = 16 cells (6 unique pairs + 4 histograms)</li>
+    </ul>
+  </div>
+  <div class="card accent-green">
+    <h4>What to Look For</h4>
+    <ul class="styled">
+      <li>How easily will regression / classification work?</li>
+      <li>Which features have discriminating power?</li>
+      <li>Are there outliers? Point of interest or sensor artifact?</li>
+      <li>Clustered or spread? Linearly or non-linearly separable?</li>
+    </ul>
+  </div>
+  <div class="card accent-orange">
+    <h4>High-Dimensional Data</h4>
+    <ul class="styled">
+      <li>Scatterplot matrix only shows pairs</li>
+      <li>Use dimensionality reduction: <strong>PCA, t-SNE, UMAP</strong></li>
+      <li>Project to 2D/3D for visualisation</li>
+      <li>Discard low-variance dimensions</li>
+    </ul>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 6: PCA ══════════ -->
+<div id="s6"></div>
+<div class="section-label">Section 06</div>
+<h2>Principal Components Analysis (PCA)</h2>
+<p style="color:var(--text-muted);margin-bottom:20px;max-width:680px"><span class="hl-blue">Linear</span> dimensionality reduction. Project high-dimensional data onto a lower-dimensional subspace that captures maximum variance. This is <span class="hl-purple">unsupervised</span> — targets are ignored; only feature space matters.</p>
+
+<div class="mnemonic">
+  <div class="mnemonic-head">PCA Steps — Mnemonic</div>
+  <div class="mnemonic-acronym">M·C·E·S·P</div>
+  <div class="mnemonic-expand">
+    <span>M</span>ean-subtract → <span>C</span>ovariance matrix → <span>E</span>igenvectors → <span>S</span>elect top-k → <span>P</span>roject<br>
+    <em style="font-size:13px;color:var(--text-dim)">"Many Clever Engineers Select Projections"</em>
+  </div>
+</div>
+
+<div class="pca-box">
+  <h4>PCA Step-by-Step</h4>
+  <div class="pca-steps">
+    <div class="pca-step">
+      <div class="pca-step-n">Step 01</div>
+      <div class="pca-step-title">Mean-subtract each feature</div>
+      <div class="pca-step-body">For each data point i, feature x: x<sub>i</sub> ← x<sub>i</sub> − x̄ where x̄ = (1/n)Σxᵢ. Centers the data at the origin.</div>
+    </div>
+    <div class="pca-step">
+      <div class="pca-step-n">Step 02</div>
+      <div class="pca-step-title">Compute covariance matrix</div>
+      <div class="pca-step-body">C = (1/(n−1)) · DᵀD. C is square, symmetric. Dimensions = m × m (number of features). cᵢⱼ = cov(Xᵢ, Xⱼ)</div>
+    </div>
+    <div class="pca-step">
+      <div class="pca-step-n">Step 03</div>
+      <div class="pca-step-title">Compute eigenvectors/values</div>
+      <div class="pca-step-body">Solve (A − Iλ)v = 0. Eigenvectors are orthogonal → use as new basis (principal components). Use SVD in practice.</div>
+    </div>
+    <div class="pca-step">
+      <div class="pca-step-n">Step 04</div>
+      <div class="pca-step-title">Select top-k components</div>
+      <div class="pca-step-body">Order by decreasing eigenvalue. Variationᵢ = λᵢ / Σλⱼ. Choose k to retain desired % of variance.</div>
+    </div>
+    <div class="pca-step">
+      <div class="pca-step-n">Step 05</div>
+      <div class="pca-step-title">Project the data</div>
+      <div class="pca-step-body">ProjectedData = Features × Data. Features matrix rows = eigenvectors chosen (k rows, m cols).</div>
+    </div>
+  </div>
+</div>
+
+<div class="card-grid">
+  <div class="card accent-green">
+    <h4>Key Formulas</h4>
+    <div class="formula">
+      <span class="label">Covariance (two features X, Y)</span>
+      cov(X,Y) = Σᵢ(xᵢ − x̄)(yᵢ − ȳ) / (n−1)
+    </div>
+    <div class="formula">
+      <span class="label">Covariance Matrix</span>
+      C = (1/(n−1)) · DᵀD
+    </div>
+    <div class="formula">
+      <span class="label">Variation explained by PC i</span>
+      Variationᵢ = λᵢ / Σⱼλⱼ
+    </div>
+    <div class="formula">
+      <span class="label">Projection</span>
+      ProjectedData = Features × Data
+    </div>
+    <div class="formula">
+      <span class="label">Eigendecomposition</span>
+      (A − Iλ)v = 0 → solve for λ and v
+    </div>
+  </div>
+  <div class="card accent-blue">
+    <h4>Interpreting Covariance</h4>
+    <ul class="styled">
+      <li><span class="hl-green">cov &gt; 0</span> — both features increase together</li>
+      <li><span class="hl-orange">cov &lt; 0</span> — as one increases, the other decreases</li>
+      <li><span class="hl-blue">cov = 0</span> — features are independent</li>
+    </ul>
+    <h4 style="margin-top:16px">How Many Components?</h4>
+    <ul class="styled">
+      <li>Plot cumulative explained variance (scree plot)</li>
+      <li>Common threshold: 95% variance retained</li>
+      <li>Lecture example: PC1 = 96.32%, PC2 = 3.68% → safe to drop PC2</li>
+    </ul>
+    <div class="callout info" style="margin-top:10px">
+      <span class="callout-icon">ℹ</span>
+      <p>Each PC has a meaning — it encodes a <strong>direction of variation</strong> in the data. E.g. overall fish size vs. shape ratio.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card accent-yellow">
+  <h4>Lecture Worked Example (Full)</h4>
+  <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:14px">10 data points, 2 features (x, y). Mean: x̄=1.81, ȳ=1.91</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px">
+    <div>
+      <div class="formula"><span class="label">After mean subtraction (DataAdjust)</span>
+x: .69 −1.31 .39 .09 1.29 .49 .19 −.81 −.31 −.71
+y: .49 −1.21 .99 .29 1.09 .79 −.31 −.81 −.31 −1.01</div>
+      <div class="formula"><span class="label">Covariance Matrix C</span>
+C = [[0.6166, 0.6154],
+     [0.6154, 0.7166]]</div>
+    </div>
+    <div>
+      <div class="formula"><span class="label">Eigenvalues (λ)</span>
+λ₁ = 1.2840  (dominant → PC1)
+λ₂ = 0.0491  (minor  → PC2)</div>
+      <div class="formula"><span class="label">Eigenvectors (v)</span>
+v₁ = [0.6779, 0.7352]   ← PC1
+v₂ = [−0.7352, 0.6779]  ← PC2</div>
+      <div class="formula"><span class="label">Variance explained</span>
+PC1: 1.2840 / (1.2840+0.0491) = <strong>96.32%</strong>
+PC2: 0.0491 / (1.2840+0.0491) = <strong>3.68%</strong>
+→ Safe to project onto 1D (only lose 3.68%)</div>
+    </div>
+  </div>
+</div>
+
+<pre><span class="c"># PCA in Python (sklearn)</span>
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+<span class="kw">from</span> sklearn.decomposition <span class="kw">import</span> PCA
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+<span class="c"># 1. Mean-subtract (StandardScaler does this)</span>
+scaler = <span class="fn">StandardScaler</span>()
+X_scaled = scaler.<span class="fn">fit_transform</span>(X)
+
+<span class="c"># 2. Fit PCA</span>
+pca = <span class="fn">PCA</span>()
+X_pca = pca.<span class="fn">fit_transform</span>(X_scaled)
+
+<span class="c"># 3. Explained variance</span>
+variance_ratio = pca.explained_variance_ratio_
+<span class="fn">print</span>(<span class="str">"Variance per PC:"</span>, variance_ratio)
+<span class="fn">print</span>(<span class="str">"Cumulative:"</span>, variance_ratio.<span class="fn">cumsum</span>())
+
+<span class="c"># 4. Scree plot</span>
+plt.<span class="fn">bar</span>(<span class="fn">range</span>(<span class="num">1</span>, <span class="fn">len</span>(variance_ratio)+<span class="num">1</span>), variance_ratio)
+plt.<span class="fn">xlabel</span>(<span class="str">'Principal Component'</span>)
+plt.<span class="fn">ylabel</span>(<span class="str">'Explained Variance'</span>)
+
+<span class="c"># 5. Project to k=2 components</span>
+pca_k = <span class="fn">PCA</span>(n_components=<span class="num">2</span>)
+X_2d = pca_k.<span class="fn">fit_transform</span>(X_scaled)</pre>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 7: MODEL SELECTION ══════════ -->
+<div id="s7"></div>
+<div class="section-label">Section 07</div>
+<h2>Model Selection &amp; Unbalanced Classes</h2>
+
+<div class="card-grid">
+  <div class="card accent-blue">
+    <h4>Choosing a Model — Questions to Ask</h4>
+    <ul class="styled">
+      <li>Do you have domain knowledge? → probabilistic model</li>
+      <li>Need probabilistic outputs? → logistic reg, Naive Bayes</li>
+      <li>Need interpretability? → decision trees, linear models</li>
+      <li>How much data? How many features?</li>
+      <li>Missing features? Categorical variables?</li>
+      <li>Need generative model? → Gaussian Mixture, Naive Bayes</li>
+      <li>Compute &amp; storage constraints?</li>
+      <li>What have others used on similar data?</li>
+    </ul>
+    <div class="callout success" style="margin-top:12px">
+      <span class="callout-icon">✓</span>
+      <p><strong>Always start with simpler models</strong> to understand their limitations before going complex.</p>
+    </div>
+  </div>
+  <div class="card accent-orange">
+    <h4>Unbalanced Classes</h4>
+    <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:12px">Most data from one class, few from another. Model just predicts majority class and looks good!</p>
+    <h4>Real Examples</h4>
+    <ul class="styled">
+      <li>Finance: normal vs fraudulent transactions</li>
+      <li>Medicine: healthy vs rare disease</li>
+    </ul>
+    <h4 style="margin-top:14px">Solutions</h4>
+    <ul class="styled">
+      <li>Collect more minority class data</li>
+      <li>Synthetic generation (SMOTE, augmentation)</li>
+      <li>Under-sample majority class</li>
+      <li>Change cost function: penalise minority misclassification more</li>
+    </ul>
+  </div>
+  <div class="card accent-green">
+    <h4>Train / Val / Test Split</h4>
+    <ul class="styled">
+      <li><span class="hl-blue">Training data</span> → learn model parameters</li>
+      <li><span class="hl-yellow">Validation data</span> → tune hyperparameters</li>
+      <li><span class="hl-green">Test data</span> → final evaluation (touch ONCE)</li>
+    </ul>
+    <div class="callout warn" style="margin-top:12px">
+      <span class="callout-icon">⚠</span>
+      <p><strong>Never</strong> use test data to make modelling decisions. Unsurprising for models to perform well on training data — that's not the goal.</p>
+    </div>
+    <h4 style="margin-top:14px">Sanity Checks</h4>
+    <ul class="styled">
+      <li>Plot your fitted model — does it look reasonable?</li>
+      <li>Probabilities sum to 1?</li>
+      <li>Actually look at test predictions, not just metrics</li>
+      <li>Train repeatedly → are results consistent? Report averages.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 8: EVALUATION ══════════ -->
+<div id="s8"></div>
+<div class="section-label">Section 08</div>
+<h2>Evaluation Metrics</h2>
+<p style="color:var(--text-muted);margin-bottom:20px;max-width:680px">All classification metrics derive from the confusion matrix. Memorise the confusion matrix first, then everything else follows.</p>
+
+<div class="confmat-wrap">
+  <div class="confmat">
+    <div class="confmat-title">CONFUSION MATRIX</div>
+    <table>
+      <tr>
+        <td></td>
+        <th colspan="2" style="text-align:center;color:var(--accent)">Predicted</th>
+      </tr>
+      <tr>
+        <th>Actual</th>
+        <td class="matrix-cell tp"><strong>TP</strong><br><small>True Positive</small></td>
+        <td class="matrix-cell fn"><strong>FN</strong><br><small>False Negative<br>"Miss"</small></td>
+      </tr>
+      <tr>
+        <th></th>
+        <td class="matrix-cell fp"><strong>FP</strong><br><small>False Positive<br>"False Alarm"</small></td>
+        <td class="matrix-cell tn"><strong>TN</strong><br><small>True Negative</small></td>
+      </tr>
+    </table>
+  </div>
+  <div>
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <p><strong>Memory trick:</strong> The first word (True/False) = was the prediction correct? The second word (Positive/Negative) = what did we predict?</p>
+    </div>
+    <div class="mnemonic" style="margin-top:12px">
+      <div class="mnemonic-head">Confusion Matrix Mnemonic</div>
+      <div class="mnemonic-acronym" style="font-size:1.3rem;letter-spacing:2px">TP FN / FP TN</div>
+      <div class="mnemonic-expand" style="font-size:12.5px">
+        <span>T</span>rue <span>P</span>ositive | <span>F</span>alse <span>N</span>egative (miss — real positive, predicted negative)<br>
+        <span>F</span>alse <span>P</span>ositive (alarm — real negative, predicted positive) | <span>T</span>rue <span>N</span>egative
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="metrics-grid">
+  <div class="metric-card info">
+    <div class="metric-name">ACCURACY</div>
+    <div class="metric-formula">= (TP+TN) / (TP+FN+FP+TN)</div>
+    <div class="metric-desc">Overall correctness. Useless for unbalanced classes (predicting "normal" always gives 99% if 1% are fraudulent).</div>
+  </div>
+  <div class="metric-card danger">
+    <div class="metric-name">FALSE ALARM (FPR)</div>
+    <div class="metric-formula">= FP / (FP + TN)</div>
+    <div class="metric-desc">% of negatives we mis-classified as positive. We want this LOW.</div>
+  </div>
+  <div class="metric-card warn">
+    <div class="metric-name">MISS RATE (FNR)</div>
+    <div class="metric-formula">= FN / (TP + FN)</div>
+    <div class="metric-desc">% of positives we mis-classified as negative. We want this LOW. = 1 − Recall.</div>
+  </div>
+  <div class="metric-card success">
+    <div class="metric-name">RECALL (TPR)</div>
+    <div class="metric-formula">= TP / (TP + FN)</div>
+    <div class="metric-desc">% of actual positives we found. Also called Sensitivity. = 1 − Miss rate.</div>
+  </div>
+  <div class="metric-card info">
+    <div class="metric-name">PRECISION</div>
+    <div class="metric-formula">= TP / (TP + FP)</div>
+    <div class="metric-desc">% that are actually positive out of everything we predicted as positive. Precision of our "positive" calls.</div>
+  </div>
+  <div class="metric-card warn">
+    <div class="metric-name">F1 SCORE</div>
+    <div class="metric-formula">= 2·P·R / (P+R) = TP / (TP + ½(FP+FN))</div>
+    <div class="metric-desc">Harmonic mean of Precision &amp; Recall. Handles unbalanced classes better than accuracy.</div>
+  </div>
+</div>
+
+<div class="callout warn">
+  <span class="callout-icon">⚠</span>
+  <p><strong>Meaningless to report just one metric!</strong> It's easy to get 0% false alarm (predict everything negative) or 100% true positive (predict everything positive). Always report Precision + Recall, or Miss + False Alarm, or use F1/ROC.</p>
+</div>
+
+<div class="card accent-blue" style="margin-top:24px">
+  <h3>ROC Curves</h3>
+  <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px"><strong>Receiver Operating Characteristic</strong> — plots True Positive Rate vs False Positive Rate as the classification threshold t varies.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px">
+    <div>
+      <h4>How it works</h4>
+      <ul class="styled">
+        <li>Algorithm outputs a confidence score f</li>
+        <li>Threshold t: if f &gt; t → Positive class</li>
+        <li>As t decreases: more classified positive → TP↑ FP↑</li>
+        <li>As t increases: fewer positive → TP↓ FP↓</li>
+        <li>ROC plots the full trade-off curve</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Interpreting the Curve</h4>
+      <ul class="styled">
+        <li><span class="hl-green">Top-left corner</span> = perfect classifier (TP=1, FP=0)</li>
+        <li><span class="hl-orange">Diagonal line</span> = random classifier (area = 0.5)</li>
+        <li><strong>AUC</strong> (area under curve) = single summary score</li>
+        <li>AUC = 1.0 perfect, AUC = 0.5 random</li>
+        <li>Compare algorithms by comparing ROC curves / AUCs</li>
+      </ul>
+    </div>
+  </div>
+  <pre style="margin-top:16px"><span class="c"># ROC curve in Python</span>
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_curve, roc_auc_score
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+fpr, tpr, thresholds = <span class="fn">roc_curve</span>(y_true, y_scores)
+auc = <span class="fn">roc_auc_score</span>(y_true, y_scores)
+
+plt.<span class="fn">plot</span>(fpr, tpr, label=<span class="fn">f</span><span class="str">'AUC = {auc:.3f}'</span>)
+plt.<span class="fn">plot</span>([<span class="num">0</span>,<span class="num">1</span>], [<span class="num">0</span>,<span class="num">1</span>], <span class="str">'--'</span>, label=<span class="str">'Random'</span>)
+plt.<span class="fn">xlabel</span>(<span class="str">'False Positive Rate'</span>); plt.<span class="fn">ylabel</span>(<span class="str">'True Positive Rate'</span>)</pre>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════ SECTION 9: CHEAT SHEET ══════════ -->
+<div id="s9"></div>
+<div class="section-label">Section 09 — Quick Reference</div>
+<h2>Exam Cheat Sheet</h2>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:20px">
+
+<div class="card" style="background:rgba(91,138,248,.06);border-color:rgba(91,138,248,.25)">
+  <h4>All Metrics at a Glance</h4>
+  <table>
+    <tr><th>Metric</th><th>Formula</th><th>Good = ?</th></tr>
+    <tr><td>Accuracy</td><td>(TP+TN)/Total</td><td>High (but useless unbalanced)</td></tr>
+    <tr><td>Error</td><td>(FP+FN)/Total</td><td>Low</td></tr>
+    <tr><td>Recall / TPR</td><td>TP/(TP+FN)</td><td>High</td></tr>
+    <tr><td>Precision</td><td>TP/(TP+FP)</td><td>High</td></tr>
+    <tr><td>F1</td><td>2PR/(P+R)</td><td>High</td></tr>
+    <tr><td>FPR (False alarm)</td><td>FP/(FP+TN)</td><td>Low</td></tr>
+    <tr><td>FNR (Miss)</td><td>FN/(TP+FN)</td><td>Low</td></tr>
+    <tr><td>AUC</td><td>Area under ROC</td><td>Close to 1</td></tr>
+  </table>
+</div>
+
+<div class="card" style="background:rgba(0,212,168,.06);border-color:rgba(0,212,168,.25)">
+  <h4>PCA Formulas Summary</h4>
+  <div class="formula"><span class="label">Mean subtract</span>xᵢ ← xᵢ − x̄, where x̄ = (1/n)Σxᵢ</div>
+  <div class="formula"><span class="label">Covariance</span>cov(X,Y) = Σ(xᵢ−x̄)(yᵢ−ȳ)/(n−1)</div>
+  <div class="formula"><span class="label">Covariance matrix</span>C = DᵀD/(n−1)   [m×m, symmetric]</div>
+  <div class="formula"><span class="label">Eigendecomp</span>(A − Iλ)v = 0</div>
+  <div class="formula"><span class="label">Variance fraction</span>λᵢ / Σλⱼ</div>
+  <div class="formula"><span class="label">Projection</span>ProjectedData = Features × Data</div>
+</div>
+
+<div class="card" style="background:rgba(255,112,67,.06);border-color:rgba(255,112,67,.25)">
+  <h4>Data Science Process</h4>
+  <ol class="styled">
+    <li>Collect (sensors, APIs, surveys, company data)</li>
+    <li>Clean (nulls, encoding, normalisation, outliers)</li>
+    <li>EDA (statistics, visualise, cluster, hypothesise)</li>
+    <li>Model (select → train → validate → tune)</li>
+    <li>Evaluate (test set: confusion matrix, ROC, F1)</li>
+    <li>Communicate (visualise → decisions → data product)</li>
+  </ol>
+</div>
+
+<div class="card" style="background:rgba(206,147,216,.06);border-color:rgba(206,147,216,.25)">
+  <h4>Data Scientists' Time</h4>
+  <ul class="styled">
+    <li><span class="hl-yellow">60%</span> Cleaning &amp; organising data</li>
+    <li><span class="hl-orange">19%</span> Collecting data sets</li>
+    <li><span class="hl-green">9%</span> Mining for patterns</li>
+    <li><span class="hl-blue">4%</span> Refining algorithms</li>
+    <li><span class="hl-purple">3%</span> Building training sets</li>
+  </ul>
+  <div class="mnemonic" style="margin-top:12px;padding:12px 16px">
+    <div class="mnemonic-head" style="font-size:10px">Remember</div>
+    <div class="mnemonic-expand" style="font-size:12.5px">60-19-9-4-3-5 = <span>"<em>Cleaning Is My Ridiculous Big Challenge</em>"</span></div>
+  </div>
+</div>
+
+<div class="card" style="background:rgba(255,215,64,.05);border-color:rgba(255,215,64,.2)">
+  <h4>Unbalanced Classes — Solutions</h4>
+  <ul class="styled">
+    <li>Collect more minority data</li>
+    <li>Generate synthetic data (SMOTE)</li>
+    <li>Under-sample majority class</li>
+    <li>Adjust loss / cost function weights</li>
+    <li>Use F1 / precision-recall instead of accuracy</li>
+  </ul>
+</div>
+
+<div class="card" style="background:rgba(72,187,120,.06);border-color:rgba(72,187,120,.25)">
+  <h4>Model Selection Checklist</h4>
+  <ul class="styled">
+    <li>Domain knowledge? → probabilistic model</li>
+    <li>Interpretability needed? → trees, linear</li>
+    <li>Large data? → neural nets, ensembles</li>
+    <li>Categorical features? → trees, Naive Bayes</li>
+    <li>Generative needed? → GMM, Naive Bayes</li>
+    <li>Start simple. Understand limitations first.</li>
+  </ul>
+</div>
+
+</div>
+
+<div style="margin:40px 0;padding:24px;background:var(--surface2);border-radius:12px;border:1px solid var(--border);text-align:center">
+  <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);letter-spacing:2px;margin-bottom:8px">EXAM REMINDER</div>
+  <p style="color:var(--text-muted);font-size:14px;max-width:600px;margin:0 auto;line-height:1.7">Numerical questions will be <strong style="color:var(--accent3)">less scaffolded</strong> than quizzes and tests. For partial marks, submit your written working. Practice computing covariance matrices, eigenvalues, and confusion matrix metrics from scratch. Work through the PCA example step by step until you can reproduce it without notes.</p>
+</div>
+
+</div><!-- /container -->
+
+<script>
+const links = document.querySelectorAll('.toc a');
+const sections = ['s1','s2','s3','s4','s5','s6','s7','s8','s9'].map(id=>document.getElementById(id));
+window.addEventListener('scroll',()=>{
+  let current='';
+  sections.forEach(s=>{if(s&&window.scrollY>=s.offsetTop-100)current=s.id});
+  links.forEach(l=>{l.classList.remove('active');if(l.getAttribute('href')==='#'+current)l.classList.add('active')});
+});
+</script>
+</body>
+</html>
